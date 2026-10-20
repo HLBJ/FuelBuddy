@@ -190,3 +190,23 @@ describe('CSV export', () => {
     expect(exportFileName(new Date(2026, 9, 8))).toBe('fuelbuddy-export-2026-10-08.csv')
   })
 })
+
+describe('purchase acknowledgement', () => {
+  it('acknowledges an owned Pro purchase that completed while the app was closed', async () => {
+    const acknowledged = []
+    const store = {}
+    const settings = { get: async (k) => store[k] ?? null, set: async (k, v) => { store[k] = v } }
+    const billing = {
+      getPurchases: async () => [
+        { productIdentifier: 'fuelbuddy_pro', purchaseState: '1', isAcknowledged: false, purchaseToken: 'tok-1' },
+        { productIdentifier: 'fuelbuddy_pro', purchaseState: '2', isAcknowledged: false, purchaseToken: 'tok-pending' },
+        { productIdentifier: 'other', purchaseState: '1', isAcknowledged: false, purchaseToken: 'tok-other' },
+      ],
+      acknowledge: async (token) => acknowledged.push(token),
+    }
+    const config = { pro: { productId: 'fuelbuddy_pro', fallbackDisplayPrice: { amount: 59, currency: 'ZAR' } }, ads: {} }
+    const service = createMonetizationService({ billing, settings, config })
+    expect(await service.refreshEntitlement()).toMatchObject({ isPro: true, verified: true })
+    expect(acknowledged).toEqual(['tok-1']) // not the pending one, not another product
+  })
+})
