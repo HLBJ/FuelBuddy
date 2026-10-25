@@ -3,7 +3,8 @@ import { initDatabase } from '../database/database.js'
 import { createAppServices, useServices } from '../services/appServices.js'
 import { applyTheme } from '../services/themeService.js'
 import { clearLeftoverBanner } from '../services/adService.js'
-import { hasProAccess, trialState } from '../services/engagementService.js'
+import { accessCodeState, hasProAccess, isValidAccessCode, trialState } from '../services/engagementService.js'
+import { monetizationConfig } from '../config/monetization.js'
 import { SETTING_DEFAULTS } from '../repositories/settingsRepository.js'
 import { toIsoDate } from '../services/dateUtils.js'
 import {
@@ -137,6 +138,15 @@ export function setPro(isPro) {
   state.isPro = Boolean(isPro)
 }
 
+/** Unlocks Pro for a while with the reviewer access code. Returns false for a wrong code. */
+export async function redeemAccessCode(code) {
+  if (!isValidAccessCode(code, monetizationConfig.pro.accessCode)) return false
+  const until = new Date(Date.now() + monetizationConfig.pro.accessCodeDays * 24 * 60 * 60 * 1000).toISOString()
+  await updateSetting('proAccessUntil', until)
+  state.now = Date.now()
+  return true
+}
+
 /** Starts the one-time 7-day in-app Pro trial. */
 export async function startProTrial() {
   if (state.settings.proTrialStartedAt) return false
@@ -150,7 +160,10 @@ export function useAppStore() {
     state: readonly(state),
     activeVehicle: computed(() => state.vehicles.find((v) => v.id === state.activeVehicleId) || null),
     /** Pro features available: purchased, or the in-app trial is running. */
-    hasPro: computed(() => hasProAccess({ isPro: state.isPro, trialStartedAt: state.settings.proTrialStartedAt, now: state.now })),
+    hasPro: computed(() =>
+      hasProAccess({ isPro: state.isPro, trialStartedAt: state.settings.proTrialStartedAt, accessUntil: state.settings.proAccessUntil, now: state.now }),
+    ),
+    proAccess: computed(() => accessCodeState(state.settings.proAccessUntil, state.now)),
     trial: computed(() => trialState(state.settings.proTrialStartedAt, state.now)),
     currency: computed(() => state.settings.currency || 'ZAR'),
   }

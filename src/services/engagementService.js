@@ -36,13 +36,27 @@ export function trialState(trialStartedAt, now = Date.now()) {
 }
 
 /** Pro features are available when Pro is owned or the trial is running. */
-export function hasProAccess({ isPro, trialStartedAt, now = Date.now() }) {
-  return Boolean(isPro) || trialState(trialStartedAt, now).active
+export function hasProAccess({ isPro, trialStartedAt, accessUntil = null, now = Date.now() }) {
+  return Boolean(isPro) || trialState(trialStartedAt, now).active || accessCodeState(accessUntil, now).active
+}
+
+const normCode = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+/** True when an entered access code matches (ignoring case, spaces and dashes). */
+export function isValidAccessCode(entered, expected) {
+  return Boolean(normCode(expected)) && normCode(entered) === normCode(expected)
+}
+
+/** Pro access granted by an access code, until `accessUntil` (ISO timestamp). */
+export function accessCodeState(accessUntil, now = Date.now()) {
+  const until = Date.parse(accessUntil || '')
+  if (!Number.isFinite(until) || until <= now) return { active: false, daysLeft: 0 }
+  return { active: true, daysLeft: Math.ceil((until - now) / (24 * 60 * 60 * 1000)) }
 }
 
 /** Offer Pro on the dashboard once advanced statistics have something to show. */
-export function shouldShowProNudge({ isPro, trialStartedAt, segmentCount, nudgeDismissedAt, now = Date.now() }) {
-  if (isPro || nudgeDismissedAt) return false
+export function shouldShowProNudge({ isPro, trialStartedAt, segmentCount, nudgeDismissedAt, accessUntil = null, now = Date.now() }) {
+  if (isPro || nudgeDismissedAt || accessCodeState(accessUntil, now).active) return false
   if (trialState(trialStartedAt, now).active) return false
   return segmentCount >= ENGAGEMENT.proNudgeMinSegments
 }

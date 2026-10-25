@@ -69,9 +69,17 @@
         <p v-if="unavailableReason" class="unavailable" role="status">{{ unavailableReason }}</p>
       </template>
 
+      <p v-if="!state.isPro && proAccess.active" class="access-note fb-muted" role="status">
+        Access code active: Pro unlocked for {{ proAccess.daysLeft }} more day{{ proAccess.daysLeft === 1 ? '' : 's' }}.
+      </p>
+
       <ion-button expand="block" fill="clear" :disabled="Boolean(busy) || !available" @click="restore">
         <ion-spinner v-if="busy === 'restore'" slot="start" name="crescent" />
         Restore purchase
+      </ion-button>
+
+      <ion-button v-if="!state.isPro" expand="block" fill="clear" size="small" class="code-link" @click="enterCode">
+        Have an access code?
       </ion-button>
 
       <p class="legal fb-muted">
@@ -86,16 +94,29 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonPage, IonSpinner,
-  IonTitle, IonToolbar,
+  IonTitle, IonToolbar, alertController,
 } from '@ionic/vue'
 import { bookOutline, checkmarkCircle, eyeOffOutline, star, statsChartOutline, walletOutline } from 'ionicons/icons'
-import { setPro, startProTrial, useAppStore } from '../stores/appStore.js'
+import { redeemAccessCode, setPro, startProTrial, useAppStore } from '../stores/appStore.js'
 import { useServices } from '../services/appServices.js'
 import { displayPrice, ENTITLEMENT } from '../services/monetizationService.js'
 import { formatCurrency } from '../services/formatService.js'
 import { useFeedback } from '../composables/useFeedback.js'
 
-const { state, trial } = useAppStore()
+const { state, trial, proAccess } = useAppStore()
+
+async function enterCode() {
+  const alert = await alertController.create({
+    header: 'Access code',
+    inputs: [{ name: 'code', type: 'text', placeholder: 'Enter your code', attributes: { autocapitalize: 'characters', autocomplete: 'off' } }],
+    buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Unlock', role: 'confirm' }],
+  })
+  await alert.present()
+  const { role, data } = await alert.onDidDismiss()
+  if (role !== 'confirm') return
+  if (await redeemAccessCode(data?.values?.code)) feedback.success('Pro unlocked. Thanks for testing FuelBuddy!')
+  else feedback.error("That code isn't valid.")
+}
 const feedback = useFeedback()
 const busy = ref(null)
 const product = ref(null)
@@ -200,5 +221,14 @@ async function restore() {
   font-size: 0.75rem;
   text-align: center;
   margin-top: 16px;
+}
+.access-note {
+  text-align: center;
+  font-size: 0.85rem;
+  margin: 8px 16px;
+}
+.code-link {
+  margin-top: 0;
+  font-size: 0.8rem;
 }
 </style>

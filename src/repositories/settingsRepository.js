@@ -11,6 +11,8 @@ export const SETTING_DEFAULTS = Object.freeze({
   reviewAskedAt: null,
   /** ISO timestamp when the dashboard Pro offer was dismissed (null = never). */
   proNudgeDismissedAt: null,
+  /** Until when an access code (for Play reviewers) unlocks Pro on this phone. */
+  proAccessUntil: null,
   /** Fuel price region and grades, for official prices and change alerts. */
   fuelRegion: 'inland', // 'inland' | 'coastal'
   petrolGrade: 'ulp95', // 'ulp93' | 'ulp95'

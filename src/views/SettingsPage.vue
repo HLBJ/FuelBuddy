@@ -150,7 +150,7 @@
         <ion-item button router-link="/pro" detail>
           <ion-icon slot="start" :icon="hasPro ? checkmarkCircle : starOutline" :color="hasPro ? 'success' : 'secondary'" aria-hidden="true" />
           <ion-label>
-            {{ state.isPro ? 'Pro unlocked' : trial.active ? `Pro trial · ${trial.daysLeft} day${trial.daysLeft === 1 ? '' : 's'} left` : 'Upgrade to Pro' }}
+            {{ state.isPro ? 'Pro unlocked' : proAccess.active ? `Pro unlocked · ${proAccess.daysLeft} days left` : trial.active ? `Pro trial · ${trial.daysLeft} day${trial.daysLeft === 1 ? '' : 's'} left` : 'Upgrade to Pro' }}
             <p>{{ state.isPro ? 'Ad-free, advanced statistics, true cost of driving and logbook export. Thank you!' : trial.active ? 'Keep Pro for good with a one-time purchase' : trial.used ? 'No ads, advanced statistics, true cost and SARS logbook' : 'Try Pro free for 7 days' }}</p>
           </ion-label>
         </ion-item>
@@ -207,7 +207,7 @@ import { useFeedback } from '../composables/useFeedback.js'
 
 const router = useRouter()
 const feedback = useFeedback()
-const { state, hasPro, trial } = useAppStore()
+const { state, hasPro, trial, proAccess } = useAppStore()
 const latestPriceDate = computed(() => state.fuelPrices.periods.at(-1)?.effective)
 
 async function togglePriceAlerts(event) {
