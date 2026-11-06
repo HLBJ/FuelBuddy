@@ -52,6 +52,7 @@
           Fuel at {{ formatConsumption(estimate.consumption) }} and {{ formatPricePerLitre(estimate.fuelPrice, currency) }}
           {{ consumptionFromHistory ? '(your history)' : '(typical car)' }}. Tolls are one way, at SANRAL's {{ tariffYear }} prices
           without e-tag discounts{{ pricedTolls.unknown ? `; ${pricedTolls.unknown} plaza${pricedTolls.unknown === 1 ? "'s" : "s'"} price unknown` : '' }}.
+          Not affiliated with SANRAL; <router-link to="/sources">see the official source</router-link>.
         </p>
 
         <!-- 2. How many stops -->

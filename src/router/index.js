@@ -34,6 +34,7 @@ const routes = [
   { path: '/costs/:id/edit', component: () => import('../views/ExpenseFormPage.vue'), props: true },
   { path: '/trip/route', component: () => import('../views/RoutePlannerPage.vue') },
   { path: '/pro', component: () => import('../views/ProPage.vue') },
+  { path: '/sources', component: () => import('../views/SourcesPage.vue'), meta: { public: true } },
   { path: '/privacy', component: () => import('../views/PrivacyPage.vue'), meta: { public: true } },
   { path: '/:pathMatch(.*)*', redirect: '/tabs/dashboard' },
 ]

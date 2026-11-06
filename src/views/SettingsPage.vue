@@ -78,7 +78,7 @@
         </ion-item>
         <ion-item lines="none">
           <ion-label class="ion-text-wrap">
-            <p>Official prices up to {{ formatDate(latestPriceDate) }}, from the Department of Mineral and Petroleum Resources.</p>
+            <p>Official prices up to {{ formatDate(latestPriceDate) }}, from the Department of Mineral and Petroleum Resources (DMPR). FuelBuddy is not a government app; see <router-link to="/sources">Sources &amp; disclaimer</router-link>.</p>
           </ion-label>
         </ion-item>
       </ion-list>
@@ -162,6 +162,13 @@
           <ion-icon slot="start" :icon="shieldCheckmarkOutline" aria-hidden="true" />
           <ion-label>Privacy</ion-label>
         </ion-item>
+        <ion-item button router-link="/sources" detail>
+          <ion-icon slot="start" :icon="libraryOutline" aria-hidden="true" />
+          <ion-label>
+            Sources &amp; disclaimer
+            <p>Where fuel prices, toll fees and logbook rules come from</p>
+          </ion-label>
+        </ion-item>
         <ion-item>
           <ion-icon slot="start" :icon="informationCircleOutline" aria-hidden="true" />
           <ion-label>Version</ion-label>
@@ -191,7 +198,7 @@ import {
   IonSelectOption, IonSpinner, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/vue'
 import {
-  alarmOutline, bookOutline, carSportOutline, receiptOutline, swapHorizontalOutline, checkmarkCircle, cloudDownloadOutline, cloudUploadOutline, downloadOutline, informationCircleOutline, shieldCheckmarkOutline, starOutline,
+  alarmOutline, bookOutline, carSportOutline, receiptOutline, swapHorizontalOutline, checkmarkCircle, cloudDownloadOutline, cloudUploadOutline, downloadOutline, informationCircleOutline, libraryOutline, shieldCheckmarkOutline, starOutline,
   trashOutline,
 } from 'ionicons/icons'
 import { appConfig } from '../config/appConfig.js'
