@@ -165,3 +165,19 @@ describe('deep links', () => {
     expect(routeForNotification(undefined)).toBeNull()
   })
 })
+
+import { accessCodeState, isValidAccessCode } from '../src/services/engagementService.js'
+
+describe('reviewer access code', () => {
+  it('matches loosely and unlocks Pro until it expires', () => {
+    expect(isValidAccessCode(' fuelbuddy review 2026 ', 'FUELBUDDY-REVIEW-2026')).toBe(true)
+    expect(isValidAccessCode('FUELBUDDY-REVIEW', 'FUELBUDDY-REVIEW-2026')).toBe(false)
+    expect(isValidAccessCode('', '')).toBe(false)
+    const now = Date.parse('2026-10-25T08:00:00Z')
+    const until = '2026-11-24T08:00:00Z'
+    expect(accessCodeState(until, now)).toEqual({ active: true, daysLeft: 30 })
+    expect(hasProAccess({ isPro: false, trialStartedAt: null, accessUntil: until, now })).toBe(true)
+    expect(hasProAccess({ isPro: false, trialStartedAt: null, accessUntil: until, now: Date.parse('2026-11-25') })).toBe(false)
+    expect(shouldShowProNudge({ isPro: false, trialStartedAt: null, nudgeDismissedAt: null, segmentCount: 5, accessUntil: until, now })).toBe(false)
+  })
+})

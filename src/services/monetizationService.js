@@ -60,6 +60,19 @@ export function createMonetizationService({ billing, settings, config = monetiza
   const productId = config.pro.productId
   const configured = isProProductConfigured(config)
 
+  /**
+   * Google refunds a purchase that isn't acknowledged within 3 days. Purchases are
+   * acknowledged when bought, but a pending payment (e.g. cash at a store) can complete
+   * later while the app is closed, so owned purchases are checked again here.
+   */
+  async function acknowledgeOwned(purchases) {
+    if (!billing?.acknowledge) return
+    for (const p of purchases || []) {
+      const owned = p && p.productIdentifier === productId && String(p.purchaseState) === PLAY_PURCHASE_STATE.PURCHASED
+      if (owned && p.isAcknowledged === false && p.purchaseToken) await billing.acknowledge(p.purchaseToken).catch(() => {})
+    }
+  }
+
   async function setCached(value) {
     await settings.set('proUnlocked', value)
     return value
@@ -86,6 +99,7 @@ export function createMonetizationService({ billing, settings, config = monetiza
       if (!billing || !configured) return { isPro: cached, status: cached ? ENTITLEMENT.OWNED : ENTITLEMENT.NONE, verified: false }
       try {
         const purchases = await billing.getPurchases()
+        await acknowledgeOwned(purchases)
         const status = resolveEntitlement(purchases, productId)
         const isPro = status === ENTITLEMENT.OWNED
         await setCached(isPro)
@@ -120,6 +134,7 @@ export function createMonetizationService({ billing, settings, config = monetiza
       if (reason) throw new BillingUnavailableError(reason)
       await billing.restore()
       const purchases = await billing.getPurchases()
+      await acknowledgeOwned(purchases)
       const status = resolveEntitlement(purchases, productId)
       await setCached(status === ENTITLEMENT.OWNED)
       return { isPro: status === ENTITLEMENT.OWNED, status }
@@ -159,5 +174,6 @@ export async function createNativeBillingAdapter() {
       })
     },
     restore: () => NativePurchases.restorePurchases(),
+    acknowledge: (purchaseToken) => NativePurchases.acknowledgePurchase({ purchaseToken }),
   }
 }

@@ -13,6 +13,9 @@ AdMob, a MapTiler free plan) is free.
 new personal developer accounts must run a closed test with at least 12 testers for
 14 days before the app can go public.
 
+**Monetization in detail** (payments profile, the Pro product, test purchases, AdMob
+payments, consent message, app-ads.txt, linking): see [MONETIZATION.md](MONETIZATION.md).
+
 ---
 
 ## Phase 1: Accounts (day 1)

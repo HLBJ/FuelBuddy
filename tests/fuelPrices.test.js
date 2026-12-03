@@ -47,7 +47,7 @@ describe('price lookups', () => {
       effective: '2026-11-04', price: 30.93, previous: 30.25, change: 0.68, grade: 'ulp95',
     })
     expect(upcomingChange(data, { today: '2026-11-04', region: 'inland', grade: 'ulp95' })).toBeNull()
-    expect(upcomingChange(bundledPriceData(), { today: '2026-10-15', region: 'inland', grade: 'ulp95' })).toBeNull()
+    expect(upcomingChange(bundledPriceData(), { today: '2026-11-04', region: 'inland', grade: 'ulp95' })).toBeNull()
   })
 })
 
@@ -98,7 +98,7 @@ describe('price data from the hosted file', () => {
     expect(later.periods.at(-1).effective).toBe('2026-11-04') // cached copy still used
 
     const noUrl = await loadFuelPrices(memorySettings(), { getJson: ok, config: { ...config, remoteUrl: null } })
-    expect(noUrl.periods.at(-1).effective).toBe('2026-10-07')
+    expect(noUrl.periods.at(-1).effective).toBe('2026-11-04')
   })
 })
 

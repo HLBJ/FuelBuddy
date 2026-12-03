@@ -44,6 +44,13 @@ export const monetizationConfig = Object.freeze({
      */
     fallbackDisplayPrice: Object.freeze({ amount: 59, currency: 'ZAR' }),
     features: Object.freeze(['adFree', 'advancedStatistics', 'costOfDriving', 'logbookExport']),
+    /**
+     * Access code for Google Play reviewers (who can't pay or use free trials), entered on
+     * the Pro page. It unlocks Pro for `accessCodeDays` on that phone. Override it with
+     * VITE_PRO_ACCESS_CODE and give it only in the Play Console "App access" form.
+     */
+    accessCode: (env.VITE_PRO_ACCESS_CODE || 'FUELBUDDY-REVIEW-2026').trim(),
+    accessCodeDays: 30,
   }),
   ads: resolveAdsConfig(env),
 })

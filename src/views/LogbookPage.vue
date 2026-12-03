@@ -106,6 +106,10 @@
           </EmptyState>
         </template>
       </template>
+      <p class="gov-note fb-muted">
+        FuelBuddy is not affiliated with SARS. For the official logbook rules, see
+        <router-link to="/sources">Sources &amp; disclaimer</router-link>.
+      </p>
     </ion-content>
   </ion-page>
 </template>
@@ -218,6 +222,7 @@ async function exportAs(format) {
 </script>
 
 <style scoped>
+.gov-note { font-size: 0.8rem; margin: 24px 4px 8px; }
 .group {
   margin: 0 16px 12px;
   border: 1px solid var(--fb-border);

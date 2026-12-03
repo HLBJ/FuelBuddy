@@ -178,6 +178,7 @@ const showProNudge = computed(() =>
     trialStartedAt: state.settings.proTrialStartedAt,
     segmentCount: stats.value.segmentCount,
     nudgeDismissedAt: state.settings.proNudgeDismissedAt,
+    accessUntil: state.settings.proAccessUntil,
     now: state.now,
   }),
 )

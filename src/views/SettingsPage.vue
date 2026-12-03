@@ -78,7 +78,7 @@
         </ion-item>
         <ion-item lines="none">
           <ion-label class="ion-text-wrap">
-            <p>Official prices up to {{ formatDate(latestPriceDate) }}, from the Department of Mineral and Petroleum Resources.</p>
+            <p>Official prices up to {{ formatDate(latestPriceDate) }}, from the Department of Mineral and Petroleum Resources (DMPR). FuelBuddy is not a government app; see <router-link to="/sources">Sources &amp; disclaimer</router-link>.</p>
           </ion-label>
         </ion-item>
       </ion-list>
@@ -150,7 +150,7 @@
         <ion-item button router-link="/pro" detail>
           <ion-icon slot="start" :icon="hasPro ? checkmarkCircle : starOutline" :color="hasPro ? 'success' : 'secondary'" aria-hidden="true" />
           <ion-label>
-            {{ state.isPro ? 'Pro unlocked' : trial.active ? `Pro trial · ${trial.daysLeft} day${trial.daysLeft === 1 ? '' : 's'} left` : 'Upgrade to Pro' }}
+            {{ state.isPro ? 'Pro unlocked' : proAccess.active ? `Pro unlocked · ${proAccess.daysLeft} days left` : trial.active ? `Pro trial · ${trial.daysLeft} day${trial.daysLeft === 1 ? '' : 's'} left` : 'Upgrade to Pro' }}
             <p>{{ state.isPro ? 'Ad-free, advanced statistics, true cost of driving and logbook export. Thank you!' : trial.active ? 'Keep Pro for good with a one-time purchase' : trial.used ? 'No ads, advanced statistics, true cost and SARS logbook' : 'Try Pro free for 7 days' }}</p>
           </ion-label>
         </ion-item>
@@ -161,6 +161,13 @@
         <ion-item button router-link="/privacy" detail>
           <ion-icon slot="start" :icon="shieldCheckmarkOutline" aria-hidden="true" />
           <ion-label>Privacy</ion-label>
+        </ion-item>
+        <ion-item button router-link="/sources" detail>
+          <ion-icon slot="start" :icon="libraryOutline" aria-hidden="true" />
+          <ion-label>
+            Sources &amp; disclaimer
+            <p>Where fuel prices, toll fees and logbook rules come from</p>
+          </ion-label>
         </ion-item>
         <ion-item>
           <ion-icon slot="start" :icon="informationCircleOutline" aria-hidden="true" />
@@ -191,7 +198,7 @@ import {
   IonSelectOption, IonSpinner, IonTitle, IonToggle, IonToolbar,
 } from '@ionic/vue'
 import {
-  alarmOutline, bookOutline, carSportOutline, receiptOutline, swapHorizontalOutline, checkmarkCircle, cloudDownloadOutline, cloudUploadOutline, downloadOutline, informationCircleOutline, shieldCheckmarkOutline, starOutline,
+  alarmOutline, bookOutline, carSportOutline, receiptOutline, swapHorizontalOutline, checkmarkCircle, cloudDownloadOutline, cloudUploadOutline, downloadOutline, informationCircleOutline, libraryOutline, shieldCheckmarkOutline, starOutline,
   trashOutline,
 } from 'ionicons/icons'
 import { appConfig } from '../config/appConfig.js'
@@ -207,7 +214,7 @@ import { useFeedback } from '../composables/useFeedback.js'
 
 const router = useRouter()
 const feedback = useFeedback()
-const { state, hasPro, trial } = useAppStore()
+const { state, hasPro, trial, proAccess } = useAppStore()
 const latestPriceDate = computed(() => state.fuelPrices.periods.at(-1)?.effective)
 
 async function togglePriceAlerts(event) {
