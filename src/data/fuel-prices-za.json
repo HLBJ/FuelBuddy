@@ -1,7 +1,7 @@
 {
   "format": "fuelbuddy-fuel-prices",
   "version": 1,
-  "updated": "2026-11-04",
+  "updated": "2026-12-03",
   "source": "Department of Mineral and Petroleum Resources (DMPR) monthly price breakdowns and schedules; coastal 50ppm diesel from the Fuels Industry Association table. Inland = Gauteng, coastal = zone 1A. Petrol = regulated pump price; diesel = wholesale list price (pump prices are not regulated).",
   "periods": [
     {
@@ -38,6 +38,11 @@
       "effective": "2026-11-04",
       "inland": { "ulp93": 29.87, "ulp95": 30.24, "diesel50": 31.6007, "diesel500": 30.8567 },
       "coastal": { "ulp93": 29.00, "ulp95": 29.37, "diesel50": 30.7287, "diesel500": 29.9847 }
+    },
+    {
+      "effective": "2026-12-02",
+      "inland": { "ulp93": 26.35, "ulp95": 26.72, "diesel50": 30.6588, "diesel500": 30.3748 },
+      "coastal": { "ulp93": 25.48, "ulp95": 25.85, "diesel50": 29.7868, "diesel500": 29.5028 }
     }
   ]
 }

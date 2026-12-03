@@ -85,6 +85,21 @@ export function priceOn(data, { date, region, grade }) {
   return { price: roundTo(match[region][grade], 2), effective: match.effective, regulated: FUEL_GRADES[grade].regulated }
 }
 
+/**
+ * A price paid earlier, moved by the official change since then. Diesel pump prices
+ * aren't regulated, but garages follow the official wholesale changes, so your last
+ * pump price plus that change is the best guess of today's price. Returns null when
+ * there is no earlier price; `change` is 0 when the official prices aren't known.
+ */
+export function carriedForwardPrice(data, { price, fromDate, toDate, region, grade }) {
+  if (!(price > 0)) return null
+  const then = priceOn(data, { date: fromDate, region, grade })
+  const now = priceOn(data, { date: toDate, region, grade })
+  if (!then || !now) return { price: roundTo(price, 2), change: 0 }
+  const change = roundTo(now.price - then.price, 2)
+  return { price: roundTo(price + change, 2), change }
+}
+
 /** The next announced change after `today`, compared with today's price. */
 export function upcomingChange(data, { today, region, grade }) {
   if (!data || !grade) return null

@@ -129,6 +129,9 @@
               @ion-input="priceSource = 'user'"
             />
           </ion-item>
+          <div v-if="carriedHint" class="price-hint fb-muted">
+            <span>{{ carriedHint }}</span>
+          </div>
           <div v-if="officialHint" class="price-hint fb-muted">
             <span>{{ officialHint }}</span>
             <ion-button v-if="canUseOfficial" size="small" fill="clear" @click="useOfficialPrice">
@@ -197,14 +200,14 @@ import { Capacitor } from '@capacitor/core'
 import { scanSlip } from '../services/slipScanService.js'
 import EmptyState from '../components/EmptyState.vue'
 import { gradeForVehicle, notifyDataChanged, setActiveVehicle, useAppStore } from '../stores/appStore.js'
-import { FUEL_GRADES, priceOn } from '../services/fuelPriceService.js'
+import { FUEL_GRADES, carriedForwardPrice, formatPriceChange, priceOn } from '../services/fuelPriceService.js'
 import { advanceOnEnter } from '../composables/useEnterToAdvance.js'
 import { useServices } from '../services/appServices.js'
 import { LIMITS } from '../services/validation.js'
 import { parseDecimal } from '../services/numberUtils.js'
 import { calculateTotalCost } from '../services/fuelCalculationService.js'
 import { toIsoDate } from '../services/dateUtils.js'
-import { formatCurrency, formatDistance, toInputValue } from '../services/formatService.js'
+import { formatCurrency, formatDate, formatDistance, toInputValue } from '../services/formatService.js'
 import { useFeedback } from '../composables/useFeedback.js'
 import { maybeAskForReview } from '../services/reviewService.js'
 
@@ -222,7 +225,10 @@ const submitted = ref(false)
 const errors = ref({})
 const warnings = ref({})
 const lastEntry = ref(null)
-/** Where the price came from: 'official' follows the date; 'user'/'last'/'slip' stay put. */
+/**
+ * Where the price came from. 'official' (petrol), 'carried' (your last price moved by the
+ * official change) and 'last' follow the vehicle, date and prices; 'user' and 'slip' stay put.
+ */
 const priceSource = ref(null)
 
 const form = reactive({
@@ -275,10 +281,42 @@ function useOfficialPrice() {
   priceSource.value = 'official'
 }
 
-// An official price follows the date and vehicle until the user types their own.
-watch(official, (o) => {
-  if (!isEdit.value && priceSource.value === 'official' && o?.regulated) form.pricePerLitre = toInputValue(o.price)
+// The price to pre-fill: the official petrol price, else your last price moved by the
+// official change since then (diesel pump prices aren't regulated, but follow wholesale).
+const suggestion = computed(() => {
+  if (isEdit.value) return null
+  const o = official.value
+  if (o?.regulated) return { price: o.price, source: 'official' }
+  const last = lastEntry.value
+  if (!last?.pricePerLitre) return null
+  const carried = carriedForwardPrice(state.fuelPrices, {
+    price: last.pricePerLitre,
+    fromDate: last.date,
+    toDate: form.date,
+    region: state.settings.fuelRegion,
+    grade: gradeForVehicle(selectedVehicle.value),
+  })
+  if (!carried) return null
+  return { price: carried.price, source: carried.change ? 'carried' : 'last', change: carried.change, last }
 })
+const carriedHint = computed(() => {
+  const s = suggestion.value
+  if (s?.source !== 'carried' || priceSource.value !== 'carried') return ''
+  const grade = FUEL_GRADES[gradeForVehicle(selectedVehicle.value)]
+  const direction = s.change > 0 ? 'up' : 'down'
+  return `Your last price, ${formatCurrency(s.last.pricePerLitre, currency.value)} on ${formatDate(s.last.date)}, ` +
+    `with the official ${grade.label.toLowerCase()} change since then (${direction} ${formatPriceChange(s.change)}).`
+})
+
+const FOLLOWS_SUGGESTION = [null, 'official', 'carried', 'last']
+function applySuggestion() {
+  const s = suggestion.value
+  if (!s || !FOLLOWS_SUGGESTION.includes(priceSource.value)) return
+  form.pricePerLitre = toInputValue(s.price)
+  priceSource.value = s.source
+}
+// Follows the vehicle, the date and newly downloaded prices until the user types their own.
+watch(suggestion, applySuggestion)
 
 // Slip scanning: photo → on-device text recognition → fill in what was found.
 const canScan = computed(() => !isEdit.value && Capacitor.isNativePlatform())
@@ -374,12 +412,8 @@ onMounted(async () => {
     } else {
       form.vehicleId = state.activeVehicleId
       await loadLastEntry()
-      // Pre-fill the official petrol price, else the previous fill-up's; the user can change it.
-      if (official.value?.regulated) useOfficialPrice()
-      else if (lastEntry.value?.pricePerLitre) {
-        form.pricePerLitre = toInputValue(lastEntry.value.pricePerLitre)
-        priceSource.value = 'last'
-      }
+      // Pre-fill today's price: official for petrol, else your last one moved by the official change.
+      applySuggestion()
     }
   } catch (error) {
     feedback.error(error.message)
