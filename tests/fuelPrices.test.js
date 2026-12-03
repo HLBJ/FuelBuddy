@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ALERT_MIN_CHANGE, PriceDataError, priceFileUrl, bundledPriceData, formatPriceChange, gradeForFuelType, loadFuelPrices, mergePriceData,
+  ALERT_MIN_CHANGE, PriceDataError, carriedForwardPrice, priceFileUrl, bundledPriceData, formatPriceChange, gradeForFuelType, loadFuelPrices, mergePriceData,
   normalisePriceData, priceAlertPlan, priceOn, upcomingChange,
 } from '../src/services/fuelPriceService.js'
 
@@ -120,5 +120,25 @@ describe('hosted price file URLs', () => {
     const pages = 'https://someone.github.io/fuelbuddy-data/fuel-prices-za.json'
     expect(priceFileUrl(pages)).toBe(pages)
     expect(priceFileUrl(null)).toBeNull()
+  })
+})
+
+describe('carrying a diesel price forward', () => {
+  const data = bundledPriceData()
+  const base = { region: 'inland', grade: 'diesel50' }
+
+  it('moves your last pump price by the official change since then', () => {
+    // Inland 50ppm wholesale: R31.60 in November, R30.66 in December (down 94c).
+    expect(carriedForwardPrice(data, { ...base, price: 33.5, fromDate: '2026-11-20', toDate: '2026-12-03' })).toEqual({ price: 32.56, change: -0.94 })
+    // Same price period: unchanged.
+    expect(carriedForwardPrice(data, { ...base, price: 33.5, fromDate: '2026-12-02', toDate: '2026-12-03' })).toEqual({ price: 33.5, change: 0 })
+    // Over several months, the total change counts (October R32.80 to December R30.66).
+    expect(carriedForwardPrice(data, { ...base, price: 34, fromDate: '2026-10-10', toDate: '2026-12-03' }).change).toBe(-2.14)
+  })
+
+  it('keeps the price as it was when the official prices are unknown', () => {
+    expect(carriedForwardPrice(data, { ...base, price: 21.5, fromDate: '2019-05-01', toDate: '2026-12-03' })).toEqual({ price: 21.5, change: 0 })
+    expect(carriedForwardPrice(data, { ...base, grade: null, price: 21.5, fromDate: '2026-11-01', toDate: '2026-12-03' })).toEqual({ price: 21.5, change: 0 })
+    expect(carriedForwardPrice(data, { ...base, price: null, fromDate: '2026-11-01', toDate: '2026-12-03' })).toBeNull()
   })
 })
