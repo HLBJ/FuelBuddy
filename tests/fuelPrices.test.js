@@ -24,7 +24,10 @@ describe('bundled fuel prices', () => {
 })
 
 describe('price lookups', () => {
-  const data = mergePriceData(bundledPriceData(), normalisePriceData(file([november])))
+  // Only the bundled months before November, so the made-up November file is the next change.
+  const bundled = bundledPriceData()
+  const beforeNovember = { ...bundled, periods: bundled.periods.filter((p) => p.effective < '2026-11-01') }
+  const data = mergePriceData(beforeNovember, normalisePriceData(file([november])))
 
   it('uses the period in effect on the fill-up date', () => {
     expect(priceOn(data, { date: '2026-10-06', region: 'inland', grade: 'ulp95' }).price).toBe(26.92) // still September's
@@ -47,7 +50,7 @@ describe('price lookups', () => {
       effective: '2026-11-04', price: 30.93, previous: 30.25, change: 0.68, grade: 'ulp95',
     })
     expect(upcomingChange(data, { today: '2026-11-04', region: 'inland', grade: 'ulp95' })).toBeNull()
-    expect(upcomingChange(bundledPriceData(), { today: '2026-11-04', region: 'inland', grade: 'ulp95' })).toBeNull()
+    expect(upcomingChange(bundledPriceData(), { today: '2026-12-02', region: 'inland', grade: 'ulp95' })).toBeNull()
   })
 })
 
@@ -84,21 +87,22 @@ describe('price data from the hosted file', () => {
     const now = Date.parse('2026-11-01T08:00:00Z')
 
     const fresh = await loadFuelPrices(settings, { getJson: ok, now, config })
-    expect(fresh.periods.at(-1).effective).toBe('2026-11-04')
+    expect(priceOn(fresh, { date: '2026-11-10', region: 'inland', grade: 'ulp95' }).price).toBe(30.93) // the downloaded file wins over the bundled price
     expect(settings.store.fuelPricesFetchedAt).toBe('2026-11-01T08:00:00.000Z')
 
     let calls = 0
     const offline = async () => { calls += 1; throw new Error('offline') }
     const cached = await loadFuelPrices(settings, { getJson: offline, now: now + 3_600_000, config })
     expect(calls).toBe(0) // still fresh, no download attempted
-    expect(cached.periods.at(-1).effective).toBe('2026-11-04')
+    expect(priceOn(cached, { date: '2026-11-10', region: 'inland', grade: 'ulp95' }).price).toBe(30.93)
 
     const later = await loadFuelPrices(settings, { getJson: offline, now: now + 7 * 3_600_000, config })
     expect(calls).toBe(1)
-    expect(later.periods.at(-1).effective).toBe('2026-11-04') // cached copy still used
+    expect(priceOn(later, { date: '2026-11-10', region: 'inland', grade: 'ulp95' }).price).toBe(30.93) // cached copy still used
 
     const noUrl = await loadFuelPrices(memorySettings(), { getJson: ok, config: { ...config, remoteUrl: null } })
-    expect(noUrl.periods.at(-1).effective).toBe('2026-11-04')
+    expect(priceOn(noUrl, { date: '2026-11-10', region: 'inland', grade: 'ulp95' }).price).toBe(30.24) // bundled DMPR price
+    expect(noUrl.periods.at(-1).effective).toBe(bundledPriceData().periods.at(-1).effective)
   })
 })
 
